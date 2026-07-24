@@ -1,0 +1,66 @@
+function doPost(e) {
+  // 1. ID Google Spreadsheet Anda (dari link yang diberikan)
+  var sheetId = "1F-TYBn14AF8w5xU7RJ9P-Cj_WaY8fUtAAbaecHKNnWo";
+  
+  // Mengambil Sheet/Tab pertama dari file Excel tersebut
+  var sheet = SpreadsheetApp.openById(sheetId).getSheets()[0];
+
+  try {
+    // 2. Parse data JSON yang dikirimkan oleh Frontend (index.html)
+    var data = JSON.parse(e.postData.contents);
+    var fileUrl = "Tidak ada foto";
+
+    // 3. Proses Upload Foto ke Google Drive (jika ada)
+    if (data.dokumentasiBase64 && data.filename) {
+      // Decode data base64 kembali menjadi file gambar
+      var decodedFile = Utilities.base64Decode(data.dokumentasiBase64);
+      var blob = Utilities.newBlob(decodedFile, data.mimeType || "image/jpeg", data.filename);
+      
+      // Simpan di Google Drive
+      var file = DriveApp.createFile(blob);
+      
+      // Atur hak akses agar link foto bisa dibuka/dilihat siapa saja
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      fileUrl = file.getUrl();
+    }
+
+    // 4. Susun urutan data untuk dimasukkan ke dalam baris Spreadsheet
+    // Pastikan Anda menyiapkan Header di Excel sesuai urutan Kolom A sampai R ini
+    var rowData = [
+      new Date(),                 // Kolom A: Timestamp (Waktu submit)
+      data.tanggal || "",         // Kolom B: Tanggal
+      data.jam || "",             // Kolom C: Jam
+      data.pelaksana || "",       // Kolom D: Pelaksana
+      data.material || "",        // Kolom E: Material Code
+      data.partNumber || "",      // Kolom F: Part Number
+      data.materialDescription|| "", // Kolom G: Description
+      data.uom || "",             // Kolom H: UoM
+      data.materialType || "",    // Kolom I: Material Type
+      data.minStock || "",        // Kolom J: Min Stock
+      data.maxStock || "",        // Kolom K: Max Stock
+      data.storageLocation || "", // Kolom L: Storage Location (Bisa berisi multi-baris / \n)
+      data.storageBin || "",      // Kolom M: Storage Bin (Bisa berisi multi-baris / \n)
+      data.batch || "",           // Kolom N: Batch (Bisa berisi multi-baris / \n)
+      data.unrestricted || "",    // Kolom O: Qty Sistem (Bisa berisi multi-baris / \n)
+      data.hasilAktual || "",     // Kolom P: Hasil Aktual (Bisa berisi multi-baris / \n)
+      data.tindakan || "",        // Kolom Q: Tindakan
+      fileUrl                     // Kolom R: Link Foto (Google Drive)
+    ];
+
+    // 5. Masukkan data ke baris paling bawah yang kosong
+    sheet.appendRow(rowData);
+
+    // 6. Kembalikan response JSON "Sukses" ke website
+    return ContentService.createTextOutput(JSON.stringify({ 
+      "status": "success", 
+      "message": "Berhasil disimpan" 
+    })).setMimeType(ContentService.MimeType.JSON);
+
+  } catch (error) {
+    // Kembalikan response JSON "Error" jika gagal
+    return ContentService.createTextOutput(JSON.stringify({ 
+      "status": "error", 
+      "message": error.toString() 
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
