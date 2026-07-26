@@ -755,20 +755,44 @@
                     })
                     .processForm(payload);
             } else {
-                // MODE PREVIEW LOKAL: Simulasi loading jika tombol ditekan dari panel ini
-                console.warn("Mode Preview: google.script.run tidak tersedia. Simulasi sukses dijalankan.");
-                setTimeout(() => {
+                // MODE EXTERNAL: Mengirim via fetch API menggunakan link exec yang Anda berikan
+                const URL_WEB_APP = 'https://script.google.com/macros/s/AKfycbxSpil0Az460mBgwbdK_RdxSfvV-dN7ZTCOyL7eQjodzCJLR-n3l8Y9B3MEmem4fxDMiQ/exec';
+                
+                fetch(URL_WEB_APP, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8', 
+                    },
+                    body: JSON.stringify(payload)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        btn.disabled = false;
+                        btn.classList.replace('bg-blue-400', 'bg-blue-600');
+                        btn.classList.remove('cursor-not-allowed');
+                        icon.classList.remove('animate-spin');
+                        icon.classList.replace('ph-spinner', 'ph-paper-plane-tilt');
+                        text.textContent = 'Simpan Data';
+
+                        document.getElementById('materialForm').classList.add('hidden');
+                        document.getElementById('successMessage').classList.remove('hidden');
+                        document.getElementById('successMessage').classList.add('flex');
+                    } else {
+                        throw new Error(data.message);
+                    }
+                })
+                .catch(error => {
                     btn.disabled = false;
                     btn.classList.replace('bg-blue-400', 'bg-blue-600');
                     btn.classList.remove('cursor-not-allowed');
                     icon.classList.remove('animate-spin');
                     icon.classList.replace('ph-spinner', 'ph-paper-plane-tilt');
                     text.textContent = 'Simpan Data';
-
-                    document.getElementById('materialForm').classList.add('hidden');
-                    document.getElementById('successMessage').classList.remove('hidden');
-                    document.getElementById('successMessage').classList.add('flex');
-                }, 1500); 
+                    
+                    console.error('Error fetch:', error);
+                    alert("Gagal mengirim data: " + error.message);
+                });
             }
         }
 
